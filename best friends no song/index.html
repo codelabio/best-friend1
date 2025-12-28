@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sara & Layan | Space</title>
+    
+    <style>
+        /* التنسيق الجمالي للموقع */
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap');
+
+        body, html {
+            margin: 0; padding: 0; height: 100%;
+            overflow: hidden; font-family: 'Tajawal', sans-serif;
+            background: #0a0a2e; 
+        }
+
+        .main-container {
+            width: 100%; height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+            background: linear-gradient(to right, #0a0a2e 0%, #161b44 50%, #1a1a3a 100%);
+            position: relative;
+        }
+
+        /* النجوم المتساقطة الخفيفة */
+        .star {
+            position: absolute; background: white; border-radius: 50%;
+            opacity: 0.4; animation: fall linear infinite;
+        }
+        @keyframes fall {
+            from { transform: translateY(-10vh); }
+            to { transform: translateY(110vh); }
+        }
+
+        /* الكرت الزجاجي (نفس صورتك) */
+        .content-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            padding: 40px; border-radius: 30px;
+            text-align: center; color: white;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 10; width: 85%; max-width: 450px;
+        }
+
+        .names { font-size: 2.5rem; margin-bottom: 10px; color: #ffffff; }
+        .quote { font-size: 1.1rem; margin-bottom: 20px; color: #e2e8f0; }
+        
+        .info-bar {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 12px; border-radius: 50px;
+            margin-bottom: 25px; font-size: 0.9rem;
+        }
+
+        button {
+            background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255,255,255,0.3);
+            color: white; padding: 10px 18px; border-radius: 25px;
+            cursor: pointer; font-family: 'Tajawal'; transition: 0.3s;
+        }
+        button:hover { background: white; color: #161b44; }
+
+        #secretMsgDisplay { margin-top: 20px; color: #ffd700; font-style: italic; min-height: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="main-container" id="stars-container">
+        <div class="content-card">
+            <h1 class="names">Sara & Layan</h1>
+            <p class="quote">✩ A friendship written in the stars, growing stronger every day ✩</p>
+            
+            <div class="info-bar">
+                Started on: March 1, 2024 | Friends for <span id="days-count">0</span> days
+            </div>
+
+            <div class="btn-group">
+                <button id="changeQuote">Change Quote</button>
+                <button id="secretMsgBtn">💌 Secret Message</button>
+            </div>
+            
+            <p id="secretMsgDisplay">تحميل الرسالة...</p>
+        </div>
+    </div>
+
+    <script type="module">
+        // استيراد مكتبات فايربيس
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        
+        // !!! يجب استبدال هذه البيانات ببيانات مشروعك الحقيقية من Firebase !!!
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_AUTH_DOMAIN",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_STORAGE_BUCKET",
+            messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // حساب الأيام تلقائياً
+        const friendshipDate = new Date(2024, 2, 1); 
+        const today = new Date();
+        document.getElementById('days-count').innerText = Math.floor((today - friendshipDate) / (1000 * 60 * 60 * 24));
+
+        // توليد النجوم المتساقطة
+        const container = document.getElementById('stars-container');
+        for (let i = 0; i < 40; i++) {
+            const star = document.createElement('div');
+            star.className = 'star';
+            star.style.width = star.style.height = Math.random() * 2 + 'px';
+            star.style.left = Math.random() * 100 + '%';
+            star.style.animationDuration = (Math.random() * 3 + 2) + 's';
+            star.style.animationDelay = Math.random() * 5 + 's';
+            container.appendChild(star);
+        }
+
+        // جلب الرسالة من فايربيس (لكي لا تختفي)
+        onSnapshot(doc(db, "messages", "secret"), (docSnap) => {
+            if (docSnap.exists()) {
+                document.getElementById("secretMsgDisplay").innerText = "💌 Secret: " + docSnap.data().text;
+            } else {
+                document.getElementById("secretMsgDisplay").innerText = "لا توجد رسالة سرية بعد..";
+            }
+        });
+
+        // حفظ الرسالة في فايربيس عند الضغط
+        document.getElementById("secretMsgBtn").addEventListener("click", async () => {
+            const msg = prompt("اكتبي رسالتك السرية (ستبقى محفوظة دائماً):");
+            if(msg) {
+                await setDoc(doc(db, "messages", "secret"), { text: msg });
+            }
+        });
+
+        // تغيير الجملة الإنجليزية
+        const quotes = [
+            "✩ Two souls, one beautiful friendship ✩",
+            "✩ Forever friends, no matter the time or distance ✩",
+            "✩ Some friendships are simply meant to last forever ✩"
+        ];
+        let current = 0;
+        document.getElementById("changeQuote").addEventListener("click", () => {
+            current = (current + 1) % quotes.length;
+            document.querySelector(".quote").innerText = quotes[current];
+        });
+    </script>
+
+</body>
+</html>
